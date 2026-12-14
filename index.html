@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JILI Livestream – kiểm tra Mini App</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#0B0B0B;--card:#151515;--ln:#3A3018;--ink:#EFE9DA;--mu:#A69E8A;--g:#DEA61C;--lg:#FBF28D;--ok:#7BC67E;--bad:#E0645A}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+h1{margin:4px 0 2px;font-size:22px;color:var(--g)}
+.sub{margin:0 0 14px;color:var(--mu);font-size:13px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{margin:0 0 8px;font-size:15px;color:var(--lg)}
+.row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #222}
+.row:last-child{border-bottom:0}
+.k{color:var(--mu)}
+.v{font-weight:600;text-align:right;overflow-wrap:anywhere}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kpi{background:#1A1608;border:1px solid rgba(222,166,28,.35);border-radius:12px;padding:10px}
+.kpi b{display:block;font-size:22px;color:var(--g)}
+.kpi span{font-size:12px;color:var(--mu)}
+button{font:inherit;font-weight:700;min-height:44px;border:0;border-radius:10px;padding:10px 14px;background:var(--g);color:#111;width:100%;margin-top:8px}
+button.sec{background:transparent;color:var(--g);border:1px solid var(--g)}
+.note{font-size:12px;color:var(--mu);margin:8px 0 0}
+</style>
+</head>
+<body>
+<h1>JILI Livestream</h1>
+<p class="sub">Trang kiểm tra kết nối Mini App · Prepared by Hexagon Consulting</p>
+
+<div class="card">
+  <h2>1. Kết nối Telegram</h2>
+  <div id="checks"></div>
+</div>
+
+<div class="card">
+  <h2>2. Người đang mở</h2>
+  <div id="who"></div>
+  <button id="copy">Sao chép Telegram ID</button>
+  <p class="note">Gửi ID này cho Hexagon để được thêm vào danh sách xem báo cáo.</p>
+</div>
+
+<div class="card">
+  <h2>3. Hiển thị số liệu (mẫu tĩnh 01–11/12/2026)</h2>
+  <div class="kpis">
+    <div class="kpi"><b>319</b><span>Đăng ký</span></div>
+    <div class="kpi"><b>11</b><span>FTD</span></div>
+    <div class="kpi"><b>8.000</b><span>Trung vị lượt xem/buổi</span></div>
+  </div>
+  <button class="sec" id="haptic">Thử rung phản hồi</button>
+  <button class="sec" id="expand">Mở toàn màn hình</button>
+</div>
+
+<script>
+{
+  const tg = window.Telegram && window.Telegram.WebApp;
+  const esc = s => String(s == null ? '—' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+  const row = (k, v, cls) => `<div class="row"><span class="k">${esc(k)}</span><span class="v ${cls||''}">${esc(v)}</span></div>`;
+  const inTg = !!(tg && tg.initData);
+  if (tg) { try { tg.ready(); tg.setHeaderColor('#000000'); tg.setBackgroundColor('#0B0B0B'); } catch (e) {} }
+  const u = inTg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
+  document.getElementById('checks').innerHTML = [
+    row('Thư viện Telegram', tg ? 'Đã tải' : 'Không tải được', tg ? 'ok' : 'bad'),
+    row('Mở bên trong Telegram', inTg ? 'Có' : 'Không (đang mở bằng trình duyệt)', inTg ? 'ok' : 'bad'),
+    row('Dữ liệu xác thực (initData)', inTg ? `Có (${tg.initData.length} ký tự)` : 'Không có', inTg ? 'ok' : 'bad'),
+    row('Nền tảng', tg ? tg.platform : '—'),
+    row('Phiên bản Mini App', tg ? tg.version : '—'),
+    row('Giao diện Telegram', tg ? tg.colorScheme : '—'),
+    row('Chiều cao màn hình', tg ? Math.round(tg.viewportHeight) + ' px' : Math.round(innerHeight) + ' px')
+  ].join('');
+  document.getElementById('who').innerHTML = u ? [
+    row('Telegram ID', u.id), row('Username', u.username ? '@' + u.username : '—'),
+    row('Tên', [u.first_name, u.last_name].filter(Boolean).join(' ')), row('Ngôn ngữ', u.language_code)
+  ].join('') : row('Người dùng', 'Chỉ hiện khi mở trong Telegram', 'bad');
+  document.getElementById('copy').addEventListener('click', async () => {
+    const b = document.getElementById('copy');
+    if (!u) { b.textContent = 'Hãy mở trang trong Telegram'; return; }
+    try { await navigator.clipboard.writeText(String(u.id)); b.textContent = 'Đã sao chép: ' + u.id; }
+    catch (e) { b.textContent = 'ID: ' + u.id + ' (sao chép thủ công)'; }
+  });
+  document.getElementById('haptic').addEventListener('click', () => {
+    try { tg.HapticFeedback.notificationOccurred('success'); } catch (e) {}
+  });
+  document.getElementById('expand').addEventListener('click', () => {
+    try { tg.expand(); if (tg.requestFullscreen) tg.requestFullscreen(); } catch (e) {}
+  });
+}
+</script>
+</body>
+</html>
